@@ -54,14 +54,28 @@ AcUnitAudit class >> exampleSameSymbol [
 
 { #category : 'creation' }
 AcUnitAudit class >> on: aRoot [
-	"Use the receiving image's registered catalogs, including extensions."
-	^ self on: aRoot catalogs: AcUnitReference catalogs
+	"Associate registrations only with catalogs obtained from the registry."
+	| audit |
+	audit := self on: aRoot catalogs: AcUnitReference catalogs.
+	(Pragma allNamed: #unitCatalog: in: AcUnitReference class) do: [ :pragma |
+		(audit catalogNamed: pragma arguments first) registration: pragma method ].
+	^ audit
 ]
 
 { #category : 'creation' }
 AcUnitAudit class >> on: aRoot catalogs: aDictionary [
 	"Map catalog keys to AC providers, namespaces or dictionaries of names to units."
 	^ self new examine: aRoot catalogs: aDictionary
+]
+
+{ #category : 'private' }
+AcUnitAudit >> auditOf: anotherRoot [
+	"Keep the origin of each provider when inspecting a restored graph."
+	| other |
+	other := self class on: anotherRoot catalogs: self providers.
+	catalogs do: [ :catalog |
+		(other catalogNamed: catalog name) registration: catalog registration ].
+	^ other
 ]
 
 { #category : 'accessing' }
@@ -87,6 +101,11 @@ AcUnitAudit >> brokenLookups [
 ]
 
 { #category : 'accessing' }
+AcUnitAudit >> catalogNamed: aName [
+	^ catalogs detect: [ :catalog | catalog name = aName ]
+]
+
+{ #category : 'accessing' }
 AcUnitAudit >> catalogUnits [
 	^ self units select: #isCatalogUnit
 ]
@@ -103,6 +122,7 @@ AcUnitAudit >> catalogsFor: aView [
 		title: 'Catalogs'; priority: 3;
 		items: [ self catalogs ];
 		column: 'Catalog' text: [ :c | c name asString ];
+		column: 'Provider' text: #providerLabel width: 180;
 		column: 'Namespace in data' text: #reachability;
 		column: 'Direct' text: [ :c | c directCount asString ] width: 75;
 		column: 'In composites' text: [ :c | c compositeCount asString ] width: 115;
@@ -193,7 +213,8 @@ AcUnitAudit >> index: provider named: catalog [
 		ifTrue: [ namespace keysAndValuesDo: record ]
 		ifFalse: [ namespace names do: [ :name | record value: name value: (namespace >> name) ] ].
 	bindings addAll: entries.
-	catalogs add: (AcCatalogUsage new audit: self name: catalog namespace: namespace entries: entries)
+	catalogs add: (AcCatalogUsage new audit: self name: catalog namespace: namespace entries: entries;
+		provider: provider; yourself)
 ]
 
 { #category : 'private' }
@@ -269,7 +290,7 @@ AcUnitAudit >> printOn: aStream [
 AcUnitAudit >> providers [
 	| providers |
 	providers := Dictionary new.
-	catalogs do: [ :c | providers at: c name put: c namespace ].
+	catalogs do: [ :c | providers at: c name put: c provider ].
 	^ providers
 ]
 

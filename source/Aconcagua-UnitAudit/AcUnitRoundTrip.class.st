@@ -23,7 +23,7 @@ AcUnitRoundTrip >> check: quantities against: audit [
 	bytes := ByteArray new: 100 streamContents: [ :stream |
 		FLSerializer new object: before; onStream: stream; serialize ].
 	after := FLMaterializer new onStream: bytes readStream; materializeRoot.
-	restored := AcUnitAudit on: after catalogs: audit providers.
+	restored := audit auditOf: after.
 	self compare ] on: Error do: [ :error | failure := error description ]
 ]
 

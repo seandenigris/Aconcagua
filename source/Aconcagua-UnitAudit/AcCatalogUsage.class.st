@@ -6,7 +6,9 @@ Class {
 		'name',
 		'namespace',
 		'entries',
-		'owners'
+		'owners',
+		'provider',
+		'registration'
 	],
 	#category : 'Aconcagua-UnitAudit',
 	#package : 'Aconcagua-UnitAudit'
@@ -48,6 +50,31 @@ AcCatalogUsage >> composites [
 ]
 
 { #category : 'accessing' }
+AcCatalogUsage >> definition [
+	| rows |
+	rows := OrderedCollection new.
+	provider ifNotNil: [ rows add: 'Provider' -> provider ].
+	rows add: 'Namespace' -> namespace.
+	registration ifNotNil: [ rows add: 'Registration' -> registration ].
+	^ rows
+]
+
+{ #category : 'inspecting' }
+AcCatalogUsage >> definitionFor: aView [
+	<gtView>
+	^ aView columnedList
+		title: 'Definition'; priority: 1.5;
+		items: [ self definition ];
+		column: 'Role' text: #key width: 125;
+		column: (registration ifNil: [ 'Supplied directly' ] ifNotNil: [ 'Object' ])
+			text: [ :row |
+				row key = 'Registration' ifTrue: [ row value printString ] ifFalse: [
+					row key = 'Provider' ifTrue: [ self providerLabel ] ifFalse: [
+						row value class name asString, ' (', entries size asString, (entries size = 1 ifTrue: [ ' binding)' ] ifFalse: [ ' bindings)' ]) ] ] ];
+		send: #value
+]
+
+{ #category : 'accessing' }
 AcCatalogUsage >> direct [
 	^ audit units select: [ :use | self includesUnit: use unit ]
 ]
@@ -85,6 +112,22 @@ AcCatalogUsage >> printOn: aStream [
 ]
 
 { #category : 'accessing' }
+AcCatalogUsage >> provider [
+	^ provider
+]
+
+{ #category : 'accessing' }
+AcCatalogUsage >> provider: anObject [
+	provider := anObject
+]
+
+{ #category : 'printing' }
+AcCatalogUsage >> providerLabel [
+	provider ifNil: [ ^ 'Run a new audit' ].
+	^ provider isBehavior ifTrue: [ provider name asString ] ifFalse: [ provider class name asString ]
+]
+
+{ #category : 'accessing' }
 AcCatalogUsage >> quantities [
 	^ ((self direct, self composites) asIdentitySet asArray flatCollect: [ :use | use quantities asArray ])
 ]
@@ -108,6 +151,16 @@ AcCatalogUsage >> reachable [
 { #category : 'accessing' }
 AcCatalogUsage >> reachedFrom: owner [
 	owners add: owner
+]
+
+{ #category : 'accessing' }
+AcCatalogUsage >> registration [
+	^ registration
+]
+
+{ #category : 'accessing' }
+AcCatalogUsage >> registration: aCompiledMethod [
+	registration := aCompiledMethod
 ]
 
 { #category : 'testing' }
